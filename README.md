@@ -9,6 +9,17 @@ React 프런트엔드와 Spring Boot 백엔드로 구성한 게시판·회원 �
 
 프런트엔드는 `frontend/src/features`, 백엔드는 `backend/src/main/java/com/bit/boardapp`의 기능별 패키지에 코드와 테스트를 추가합니다. 세부 절차와 댓글 기능을 추가하는 예시는 모듈 구조 문서를 참고하세요.
 
+## Docker 이미지 고정
+
+Compose와 Dockerfile의 외부 이미지는 `태그@sha256:manifest-digest`로 고정합니다.
+태그가 갱신되어도 지정한 이미지를 사용하며, 다중 아키텍처 manifest를 사용해
+Linux AMD64·ARM64 환경을 지원합니다. `latest`가 포함된 태그도 digest가 실제
+이미지를 결정합니다. 앱과 Silo의 로컬 빌드 이미지는 해당 소스와 고정된 기반
+이미지로 빌드합니다.
+
+이미지를 업데이트할 때는 레지스트리에서 새 digest를 확인하고, 같은 이미지의
+Compose·Dockerfile 참조를 함께 갱신한 뒤 빌드와 서비스 동작을 검증합니다.
+
 ## 테스트와 빌드
 
 Node.js 22와 Java 17을 사용합니다.
