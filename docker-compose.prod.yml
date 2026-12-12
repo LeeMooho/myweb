@@ -1,6 +1,6 @@
 services:
   db:
-    image: mysql:8@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    image: mysql:8.4.13.1
     restart: always
     environment:
       MYSQL_DATABASE: ${DB_NAME}
@@ -69,7 +69,7 @@ services:
 
   minio:
     # Keep the service name and volume for existing S3 endpoints and data.
-    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z@sha256:03a0c8c46c8d171499b7a7765aaea4e868b1efa6c2706b792f863ceffcf3a293
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
     container_name: minio
     ports:
       - "19000:9000"   # 호스트포트:컨테이너포트
@@ -84,7 +84,7 @@ services:
       - app-net
 
   minio-init:
-    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z@sha256:03a0c8c46c8d171499b7a7765aaea4e868b1efa6c2706b792f863ceffcf3a293
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
     environment:
       NO_PROXY: minio,localhost,127.0.0.1
     depends_on:
@@ -104,7 +104,7 @@ services:
       - app-net
 
   zabbix-mysql:
-    image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    image: mysql:8.0.46
     environment:
       MYSQL_DATABASE: zabbix
       MYSQL_USER: ${ZABBIX_DB_USER}
@@ -119,7 +119,7 @@ services:
       - app-net
 
   zabbix-server:
-    image: zabbix/zabbix-server-mysql:alpine-6.0-latest@sha256:7df4f16c7e19c71f3685862f02727544a66210172d9bb8c74f39bd01e8ce1015
+    image: zabbix/zabbix-server-mysql:alpine-6.0.49
     environment:
       DB_SERVER_HOST: zabbix-mysql
       MYSQL_DATABASE: zabbix
@@ -135,7 +135,7 @@ services:
       - app-net
 
   zabbix-web:
-    image: zabbix/zabbix-web-apache-mysql:alpine-6.0-latest@sha256:064e5785bfddd217cef76d40204f02cedc78db38df2ac49020ecd032cd17f910
+    image: zabbix/zabbix-web-apache-mysql:alpine-6.0.49
     environment:
       DB_SERVER_HOST: zabbix-mysql
       MYSQL_DATABASE: zabbix

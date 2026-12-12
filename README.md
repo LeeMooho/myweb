@@ -11,14 +11,22 @@ React 프런트엔드와 Spring Boot 백엔드로 구성한 게시판·회원 �
 
 ## Docker 이미지 고정
 
-Compose와 Dockerfile의 외부 이미지는 `태그@sha256:manifest-digest`로 고정합니다.
-태그가 갱신되어도 지정한 이미지를 사용하며, 다중 아키텍처 manifest를 사용해
-Linux AMD64·ARM64 환경을 지원합니다. `latest`가 포함된 태그도 digest가 실제
-이미지를 결정합니다. 앱과 Silo의 로컬 빌드 이미지는 해당 소스와 고정된 기반
-이미지로 빌드합니다.
+Compose와 Dockerfile의 외부 이미지는 다음처럼 구체적인 버전 태그로 고정합니다.
+`latest`, 메이저 버전만 있는 태그, SHA 표기는 사용하지 않습니다.
 
-이미지를 업데이트할 때는 레지스트리에서 새 digest를 확인하고, 같은 이미지의
-Compose·Dockerfile 참조를 함께 갱신한 뒤 빌드와 서비스 동작을 검증합니다.
+| 이미지 | 고정 버전 |
+| --- | --- |
+| Silo | `RELEASE.2026-12-07T07-00-00Z` |
+| 앱 MySQL | `8.4.13.1` |
+| Zabbix·DB Dockerfile의 MySQL | `8.0.46` |
+| Zabbix 서버·웹 | `alpine-6.0.49` |
+| Node.js | `22.24.0` |
+| Nginx | `1.30.9-alpine` |
+| Java JDK·JRE | `17.0.21.1_2-jdk` / `17.0.21.1_2-jre` |
+
+앱과 Silo의 로컬 이미지는 해당 소스와 위 기반 이미지로 빌드합니다.
+이미지 업데이트 시 같은 이미지의 Compose·Dockerfile 참조와 이 표를 함께
+갱신하고, 빌드와 서비스 동작을 검증합니다.
 
 ## 테스트와 빌드
 
