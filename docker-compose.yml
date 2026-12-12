@@ -48,7 +48,8 @@ services:
       - app-net
 
   minio:
-    image: minio/minio
+    # Keep the service name and volume for existing S3 endpoints and data.
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
     container_name: minio
     ports:
       - "19000:9000"   # 호스트포트:컨테이너포트
@@ -63,18 +64,20 @@ services:
       - app-net
 
   minio-init:
-    image: minio/mc
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+    environment:
+      NO_PROXY: minio,localhost,127.0.0.1
     depends_on:
       - minio
     entrypoint: >
       /bin/sh -c '
-      echo "🕓 MinIO 준비 대기 중..." &&
-      until mc alias set local http://minio:9000 admin 1234qwer! 2>/dev/null; do
+      echo "🕓 Silo 준비 대기 중..." &&
+      until mcli alias set local http://minio:9000 admin 1234qwer! 2>/dev/null; do
         sleep 2;
       done &&
-      echo "✅ MinIO 연결됨." &&
-      mc mb --ignore-existing local/mywebbucket &&
-      mc anonymous set download local/mywebbucket &&
+      echo "✅ Silo 연결됨." &&
+      mcli mb --ignore-existing local/mywebbucket &&
+      mcli anonymous set download local/mywebbucket &&
       echo "🎉 mywebbucket 생성 및 익명 접근 권한 설정 완료"
       '
     networks:

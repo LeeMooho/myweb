@@ -15,11 +15,12 @@ services:
       timeout: 5s
       retries: 30
   minio:
-    image: myweb-minio:release20251015
+    # Silo retains MINIO_* settings, /minio/health/live, and the data format.
+    image: myweb-silo:release20261207
     pull_policy: never
     build:
       context: ..
-      dockerfile: deploy/minio.Dockerfile
+      dockerfile: deploy/silo.Dockerfile
     restart: unless-stopped
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
