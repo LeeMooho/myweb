@@ -1,4 +1,15 @@
 services:
+  cloudbeaver:
+    image: dbeaver/cloudbeaver:26.3.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CLOUDBEAVER_PORT:-8978}:8978"
+    volumes:
+      - cloudbeaver-workspace:/opt/cloudbeaver/workspace
+    depends_on:
+      - db
+    networks:
+      - app-net
   db:
     image: mysql:8.4.13.1
     environment:
@@ -133,6 +144,7 @@ services:
       - app-net
 
 volumes:
+  cloudbeaver-workspace:
   minio-data:
   zabbix-db-data:
   db-data:

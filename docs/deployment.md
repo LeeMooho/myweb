@@ -58,7 +58,7 @@ COMPOSE_PROJECT_NAME=myweb \
 bash scripts/bootstrap.sh
 ```
 
-`bootstrap.sh`는 공식 Silo 기반 이미지를 갱신·빌드한 뒤 DB·Silo를 시작하고 준비 상태를 확인합니다. 앱의 최초 배포와 구분되는 단계입니다. 이후 자동 배포는 DB·Silo를 재시작하거나 다시 만들지 않습니다.
+`bootstrap.sh`는 공식 Silo 기반 이미지를 갱신·빌드한 뒤 DB·Silo·CloudBeaver를 시작하고 준비 상태를 확인합니다. 앱의 최초 배포와 구분되는 단계입니다. 이후 자동 배포는 기반 서비스를 재시작하거나 다시 만들지 않습니다. 웹 DB 관리 도구의 접속·최초 설정은 [CloudBeaver 안내](cloudbeaver.md)를 참고하세요.
 
 `bootstrap.sh`는 `mcli`로 `mywebbucket` 버킷을 생성하고 익명 **읽기** 정책을 적용합니다. 이미 버킷이 있으면 다시 사용하므로 반복 실행할 수 있습니다. 익명 쓰기는 허용하지 않습니다. 현재 앱은 첨부파일을 공개 URL로 표시하므로 이 버킷의 파일은 공개 파일로 취급합니다. `mcli`의 임시 인증 설정은 컨테이너 안에서 사용 후 삭제됩니다.
 

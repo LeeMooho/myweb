@@ -1,4 +1,14 @@
 services:
+  cloudbeaver:
+    image: dbeaver/cloudbeaver:26.3.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CLOUDBEAVER_PORT:-8978}:8978"
+    volumes:
+      - cloudbeaver-workspace:/opt/cloudbeaver/workspace
+    depends_on:
+      db:
+        condition: service_healthy
   db:
     image: mysql:8.4.13.1
     restart: unless-stopped
@@ -95,5 +105,6 @@ services:
       retries: 12
 
 volumes:
+  cloudbeaver-workspace:
   db-data:
   minio-data:
