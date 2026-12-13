@@ -1,9 +1,9 @@
-FROM eclipse-temurin:17-jdk AS builder
+FROM eclipse-temurin:17.0.21.1_2-jdk AS builder
 WORKDIR /app
 COPY . .
 RUN bash gradlew --no-daemon --max-workers=2 clean bootJar
 
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:17.0.21.1_2-jre
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

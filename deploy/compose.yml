@@ -1,6 +1,16 @@
 services:
+  cloudbeaver:
+    image: dbeaver/cloudbeaver:26.3.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CLOUDBEAVER_PORT:-8978}:8978"
+    volumes:
+      - cloudbeaver-workspace:/opt/cloudbeaver/workspace
+    depends_on:
+      db:
+        condition: service_healthy
   db:
-    image: mysql:8
+    image: mysql:8.4.13.1
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_NAME:?Set DB_NAME}
@@ -15,11 +25,12 @@ services:
       timeout: 5s
       retries: 30
   minio:
-    image: myweb-minio:release20251015
+    # Silo retains MINIO_* settings, /minio/health/live, and the data format.
+    image: myweb-silo:release20261207
     pull_policy: never
     build:
       context: ..
-      dockerfile: deploy/minio.Dockerfile
+      dockerfile: deploy/silo.Dockerfile
     restart: unless-stopped
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER}
@@ -94,5 +105,6 @@ services:
       retries: 12
 
 volumes:
+  cloudbeaver-workspace:
   db-data:
   minio-data:
