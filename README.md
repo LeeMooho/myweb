@@ -1,6 +1,6 @@
 # Myweb
 
-[데모 실행과 감사 컬럼 안내](demo/README.md) · 기존 배포와 분리된 실습 환경입니다.
+[Caddy·Prometheus 데모 실행과 감사 컬럼 안내](demo/README.md) · 기존 배포와 분리된 실습 환경입니다.
 
 React 프런트엔드와 Spring Boot 백엔드로 구성한 게시판·회원 애플리케이션입니다. 기능별 모듈을 하나의 앱에서 조립하고 배포합니다.
 
