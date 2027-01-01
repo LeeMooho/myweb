@@ -1,0 +1,29 @@
+plugins { id 'org.springframework.boot' }
+dependencies {
+    implementation project(':common')
+    implementation project(':contracts')
+    implementation project(':identity')
+    implementation project(':board')
+    implementation project(':attachments')
+    runtimeOnly project(':notifications')
+    runtimeOnly project(':storage-s3')
+    runtimeOnly project(':demo-seed')
+    testImplementation project(':demo-seed')
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-core:13.6.0'
+    implementation 'org.flywaydb:flyway-mysql:13.6.0'
+    runtimeOnly 'com.mysql:mysql-connector-j'
+    testImplementation project(':notifications')
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-mail'
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.0'
+    testRuntimeOnly 'com.h2database:h2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.named('bootJar') { archiveFileName = 'app.jar' }

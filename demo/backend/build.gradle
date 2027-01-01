@@ -1,0 +1,21 @@
+plugins {
+    id 'base'
+    id 'org.springframework.boot' version '4.1.1' apply false
+}
+subprojects {
+    apply plugin: 'java-library'
+    group = 'shop.mooho'
+    version = '2.0.0'
+    repositories { mavenCentral() }
+    java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+    tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.compilerArgs += '-parameters' }
+    dependencies {
+        implementation platform('org.springframework.boot:spring-boot-dependencies:4.1.1')
+        testImplementation platform('org.springframework.boot:spring-boot-dependencies:4.1.1')
+    }
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+        testLogging { events 'failed'; exceptionFormat = 'full' }
+    }
+}
+tasks.named('check') { dependsOn subprojects.collect { it.tasks.named('check') } }
