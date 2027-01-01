@@ -57,8 +57,10 @@ public class DemoSeeder implements ApplicationRunner {
             Instant now=Instant.now();
             String hash=passwords.encode(password);
             for (int i=0;i<USERS.length;i++) db.update(
-                "INSERT INTO users(id,username,password_hash,display_name,email,created_at) VALUES(?,?,?,?,?,?)",
-                id("user-"+i),USERS[i],hash,NAMES[i],USERS[i]+"@example.test",Timestamp.from(now));
+                "INSERT INTO users(id,username,password_hash,display_name,email,created_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,'SYSTEM','SYSTEM','demo.seed','demo.seed')",
+                id("user-"+i),USERS[i],hash,NAMES[i],USERS[i]+"@example.test",Timestamp.from(now.minusSeconds(86400)));
             for (int i=0;i<STORIES.length;i++) {
                 String post=id("post-"+i), user=id("user-"+(i%3)), file=id("file-"+i);
                 String key="demo/community-v1/"+file, photo=STORIES[i][2];
@@ -66,12 +68,17 @@ public class DemoSeeder implements ApplicationRunner {
                 // Deterministic keys make a retry after DB rollback overwrite the same objects.
                 storage.put(key,bytes,"image/png");
                 Timestamp created=Timestamp.from(now.minusSeconds((STORIES.length-i)*3600L));
-                db.update("INSERT INTO posts(id,author_id,title,content,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                db.update("INSERT INTO posts(id,author_id,title,content,created_at,updated_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,'SYSTEM','SYSTEM','demo.seed','demo.seed')",
                     post,user,STORIES[i][0],STORIES[i][1],created,created);
-                db.update("INSERT INTO attachments(id,uploader_id,post_id,object_key,original_name,content_type,size_bytes,state,created_at) VALUES(?,?,?,?,?,?,?,'ATTACHED',?)",
+                db.update("INSERT INTO attachments(id,uploader_id,post_id,object_key,original_name,content_type,size_bytes,state,created_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,?,'ATTACHED',?,'SYSTEM','SYSTEM','demo.seed','demo.seed')",
                     file,user,post,key,photo,"image/png",bytes.length,created);
             }
-            db.update("UPDATE demo_seed_runs SET completed=TRUE WHERE seed_key='community-v1'");
+            db.update("UPDATE demo_seed_runs SET LST_DTM=CURRENT_TIMESTAMP(6),LST_USER_NO='SYSTEM'," +
+                "LST_MODULE_NM='demo.seed',completed=TRUE WHERE seed_key='community-v1'");
         });
     }
     private static byte[] photo(String name) {

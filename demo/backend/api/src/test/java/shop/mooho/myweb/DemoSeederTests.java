@@ -30,7 +30,8 @@ class DemoSeederTests {
     DemoSeeder seeder;
     @BeforeEach void setup() {
         for(String table:List.of("attachments","posts","jobs","users")) db.update("DELETE FROM "+table);
-        db.update("UPDATE demo_seed_runs SET completed=FALSE");
+        db.update("UPDATE demo_seed_runs SET LST_DTM=CURRENT_TIMESTAMP(6),LST_USER_NO='SYSTEM'," +
+                "LST_MODULE_NM='test.reset',completed=FALSE");
         when(storage.ready()).thenReturn(true);
         seeder=new DemoSeeder(db,storage,passwords,manager,"DemoPass123!");
     }
@@ -38,6 +39,14 @@ class DemoSeederTests {
         seeder.run(null);
         for (String username:List.of("demo","demo_writer","demo_reader"))
             assertThat(members.login(new Members.Login(username,"DemoPass123!")).username()).isEqualTo(username);
+        assertThat(db.queryForObject("""
+            SELECT COUNT(*) FROM users WHERE FSR_USER_NO='SYSTEM' AND FSR_MODULE_NM='demo.seed'
+            AND LST_USER_NO=id AND LST_MODULE_NM='identity.login' AND LST_DTM>=FSR_DTM
+            """, Integer.class)).isEqualTo(3);
+        assertThat(db.queryForObject("""
+            SELECT COUNT(*) FROM posts WHERE FSR_USER_NO='SYSTEM' AND FSR_MODULE_NM='demo.seed'
+            AND LST_USER_NO='SYSTEM' AND LST_MODULE_NM='demo.seed'
+            """, Integer.class)).isEqualTo(6);
         assertThat(count("users")).isEqualTo(3);
         assertThat(count("posts")).isEqualTo(6);
         assertThat(count("attachments")).isEqualTo(6);

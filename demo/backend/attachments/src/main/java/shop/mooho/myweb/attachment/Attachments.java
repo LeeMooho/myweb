@@ -45,10 +45,13 @@ public class Attachments implements AttachmentService {
         String type=detect(bytes);
         String id=UUID.randomUUID().toString(), key="uploads/"+id;
         // Commit tracking BEFORE touching object storage. A crash at any point leaves a collectible row.
-        db.update("INSERT INTO attachments(id,uploader_id,object_key,original_name,content_type,size_bytes,created_at) VALUES(?,?,?,?,?,?,?)",
-            id,userId,key,name,type,bytes.length,Timestamp.from(Instant.now()));
+        db.update("INSERT INTO attachments(id,uploader_id,object_key,original_name,content_type,size_bytes,created_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,?,?,?,'attachments.upload','attachments.upload')",
+            id,userId,key,name,type,bytes.length,Timestamp.from(Instant.now()), userId, userId);
         storage.put(key,bytes,type);
-        db.update("UPDATE attachments SET state='PENDING' WHERE id=?",id);
+        db.update("UPDATE attachments SET LST_DTM=CURRENT_TIMESTAMP(6),LST_USER_NO=uploader_id," +
+                "LST_MODULE_NM='attachments.uploaded',state='PENDING' WHERE id=?",id);
         return new FileInfo(id,name,type,bytes.length,"/api/v1/attachments/"+id+"/download",null);
     }
     static String detect(byte[] b) {
@@ -80,7 +83,8 @@ public class Attachments implements AttachmentService {
             jobs.enqueue("DELETE_OBJECT",(String)f.get("object_key"));
             db.update("DELETE FROM attachments WHERE id=?",f.get("id"));
         }
-        for (String id:ids) db.update("UPDATE attachments SET post_id=?,state='ATTACHED' WHERE id=?",postId,id);
+        for (String id:ids) db.update("UPDATE attachments SET LST_DTM=CURRENT_TIMESTAMP(6),LST_USER_NO=uploader_id," +
+                "LST_MODULE_NM='attachments.link',post_id=?,state='ATTACHED' WHERE id=? AND state='PENDING'",postId,id);
     }
     public void deleteForPost(String postId) {
         var files=db.queryForList("SELECT object_key FROM attachments WHERE post_id=? FOR UPDATE",postId);

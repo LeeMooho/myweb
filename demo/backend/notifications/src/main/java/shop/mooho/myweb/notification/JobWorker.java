@@ -46,7 +46,8 @@ public class JobWorker {
                     } else throw new IllegalStateException("Unknown job type");
                     db.update("DELETE FROM jobs WHERE id=?", id);
                 } catch (Exception ex) {
-                    db.update("UPDATE jobs SET attempts=?,next_attempt_at=?,last_error=? WHERE id=?",
+                    db.update("UPDATE jobs SET LST_DTM=CURRENT_TIMESTAMP(6),LST_USER_NO='SYSTEM'," +
+                "LST_MODULE_NM='notifications.retry',attempts=?,next_attempt_at=?,last_error=? WHERE id=?",
                         attempts+1, Timestamp.from(Instant.now().plusSeconds(Math.min(300, 5L << attempts))),
                         ex.getClass().getSimpleName(), id);
                     LoggerFactory.getLogger(getClass()).warn("Job {} failed, attempt {}", id, attempts+1);

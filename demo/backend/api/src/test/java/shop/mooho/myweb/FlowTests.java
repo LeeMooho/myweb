@@ -41,7 +41,9 @@ class FlowTests {
         db.update("DELETE FROM attachments");db.update("DELETE FROM posts");
         db.update("DELETE FROM jobs");db.update("DELETE FROM users");
         for(String id:List.of("alice","bob")) db.update(
-            "INSERT INTO users(id,username,password_hash,display_name,email,created_at) VALUES(?,?,?,?,?,?)",
+            "INSERT INTO users(id,username,password_hash,display_name,email,created_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,'SYSTEM','SYSTEM','test.fixture','test.fixture')",
             id,id,passwords.encode("Password1!"),id,id+"@example.com",Timestamp.from(Instant.now()));
         when(storage.ready()).thenReturn(true);
     }
@@ -84,6 +86,7 @@ class FlowTests {
     }
     @Test void ownerAndVersionProtectEdits() throws Exception {
         String id=createPost("first");
+        Timestamp registered=db.queryForObject("SELECT FSR_DTM FROM posts WHERE id=?", Timestamp.class,id);
         String body="{\"title\":\"updated\",\"content\":\"body\",\"version\":0,\"attachmentIds\":[]}";
         mvc.perform(patch("/api/v1/posts/"+id).with(user("bob")).with(csrf())
             .contentType("application/json").content(body)).andExpect(status().isForbidden());
@@ -92,6 +95,12 @@ class FlowTests {
             .andExpect(jsonPath("$.version").value(1));
         mvc.perform(patch("/api/v1/posts/"+id).with(user("alice")).with(csrf())
             .contentType("application/json").content(body)).andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/posts/"+id)).andExpect(status().isOk());
+        assertThat(db.queryForObject("""
+            SELECT COUNT(*) FROM posts WHERE id=? AND FSR_DTM=? AND LST_DTM>=FSR_DTM
+            AND FSR_USER_NO='alice' AND FSR_MODULE_NM='board.create'
+            AND LST_USER_NO='alice' AND LST_MODULE_NM='board.edit'
+            """, Integer.class,id,registered)).isOne();
         mvc.perform(delete("/api/v1/posts/"+id+"?version=1").with(user("bob")).with(csrf()))
             .andExpect(status().isForbidden());
     }
@@ -117,6 +126,11 @@ class FlowTests {
         var postResult=mvc.perform(post("/api/v1/posts").with(user("alice")).with(csrf())
             .contentType("application/json").content(body)).andExpect(status().isCreated()).andReturn();
         String postId=json.readTree(postResult.getResponse().getContentAsString()).get("id").asText();
+        assertThat(db.queryForObject("""
+            SELECT COUNT(*) FROM attachments WHERE id=? AND FSR_USER_NO='alice'
+            AND LST_USER_NO='alice' AND FSR_MODULE_NM='attachments.upload'
+            AND LST_MODULE_NM='attachments.link'
+            """, Integer.class,fileId)).isOne();
         when(storage.get(anyString())).thenReturn(bytes);
         mvc.perform(get("/api/v1/attachments/"+fileId+"/download")).andExpect(status().isOk());
         mvc.perform(delete("/api/v1/posts/"+postId+"?version=0").with(user("alice")).with(csrf()))
@@ -130,14 +144,18 @@ class FlowTests {
         mvc.perform(multipart("/api/v1/uploads")
             .file(new MockMultipartFile("file","fake.png","image/png","<script>x</script>".getBytes()))
             .with(user("alice")).with(csrf())).andExpect(status().isUnsupportedMediaType());
-        db.update("INSERT INTO attachments(id,uploader_id,object_key,original_name,content_type,size_bytes,created_at) VALUES(?,?,?,?,?,?,?)",
+        db.update("INSERT INTO attachments(id,uploader_id,object_key,original_name,content_type,size_bytes,created_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,?,'SYSTEM','SYSTEM','test.fixture','test.fixture')",
             "old","alice","uploads/old","old.png","image/png",10,Timestamp.from(Instant.now().minusSeconds(90000)));
         attachments.cleanPending();
         assertThat(db.queryForObject("SELECT COUNT(*) FROM attachments",Integer.class)).isZero();
         assertThat(db.queryForObject("SELECT COUNT(*) FROM jobs",Integer.class)).isEqualTo(1);
     }
     @Test void mailFailureRetainsJobForRetry() {
-        db.update("INSERT INTO jobs(id,kind,payload,next_attempt_at) VALUES('job','WELCOME','alice@example.com',?)",
+        db.update("INSERT INTO jobs(id,kind,payload,next_attempt_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES('job','WELCOME','alice@example.com',?,'SYSTEM','SYSTEM','test.fixture','test.fixture')",
             Timestamp.from(Instant.now()));
         doThrow(new org.springframework.mail.MailSendException("offline")).when(mail).send(any(org.springframework.mail.SimpleMailMessage.class));
         worker.run();
@@ -177,7 +195,9 @@ class FlowTests {
     }
     @Test void alreadyAttachedFileCannotBeMovedToAnotherPost() throws Exception {
         String original=createPost("original");
-        db.update("INSERT INTO attachments(id,uploader_id,post_id,object_key,original_name,content_type,size_bytes,created_at,state) VALUES(?,?,?,?,?,?,?,?,?)",
+        db.update("INSERT INTO attachments(id,uploader_id,post_id,object_key,original_name,content_type,size_bytes,created_at,state," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,?,?,?,'SYSTEM','SYSTEM','test.fixture','test.fixture')",
             "file","alice",original,"uploads/file","test.png","image/png",10,Timestamp.from(Instant.now()),"ATTACHED");
         mvc.perform(post("/api/v1/posts").with(user("alice")).with(csrf()).contentType("application/json")
             .content("{\"title\":\"other\",\"content\":\"body\",\"attachmentIds\":[\"file\"]}"))
@@ -186,7 +206,9 @@ class FlowTests {
         assertThat(db.queryForObject("SELECT post_id FROM attachments WHERE id='file'",String.class)).isEqualTo(original);
     }
     @Test void permanentlyFailedJobIsNotRetriedAutomatically() {
-        db.update("INSERT INTO jobs(id,kind,payload,next_attempt_at,attempts) VALUES('dead','WELCOME','test@example.com',?,10)",
+        db.update("INSERT INTO jobs(id,kind,payload,next_attempt_at,attempts," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES('dead','WELCOME','test@example.com',?,10,'SYSTEM','SYSTEM','test.fixture','test.fixture')",
             Timestamp.from(Instant.now().minusSeconds(30)));
         worker.run();
         verifyNoInteractions(mail);

@@ -49,8 +49,10 @@ public class Members {
         String email = Input.email(input.email());
         String phone = Input.text(input.phone() == null ? "" : input.phone(), 0, 30);
         String id = UUID.randomUUID().toString();
-        db.update("INSERT INTO users(id,username,password_hash,display_name,email,phone,created_at) VALUES(?,?,?,?,?,?,?)",
-            id, username, encoder.encode(password), name, email, phone, Timestamp.from(Instant.now()));
+        db.update("INSERT INTO users(id,username,password_hash,display_name,email,phone,created_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,?,?,?,'identity.signup','identity.signup')",
+            id, username, encoder.encode(password), name, email, phone, Timestamp.from(Instant.now()), id, id);
         jobs.enqueue("WELCOME", email);
         return get(id);
     }
@@ -64,7 +66,8 @@ public class Members {
         Credential credential = found.isEmpty() ? new Credential("", dummyHash, false) : found.getFirst();
         boolean matches = encoder.matches(password, credential.hash());
         require(matches && credential.active(), 401, "LOGIN_FAILED");
-        db.update("UPDATE users SET last_login_at=? WHERE id=?", Timestamp.from(Instant.now()), credential.id());
+        db.update("UPDATE users SET LST_DTM=CURRENT_TIMESTAMP(6),LST_USER_NO=id," +
+                "LST_MODULE_NM='identity.login',last_login_at=? WHERE id=?", Timestamp.from(Instant.now()), credential.id());
         return get(credential.id());
     }
 }

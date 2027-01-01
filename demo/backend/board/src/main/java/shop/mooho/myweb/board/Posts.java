@@ -76,8 +76,10 @@ public class Posts {
         validate(c);
         String id=UUID.randomUUID().toString();
         Timestamp now=Timestamp.from(Instant.now());
-        db.update("INSERT INTO posts(id,author_id,title,content,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-            id,user,c.title().strip(),c.content(),now,now);
+        db.update("INSERT INTO posts(id,author_id,title,content,created_at,updated_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,?,?,'board.create','board.create')",
+            id,user,c.title().strip(),c.content(),now,now, user, user);
         attachments.sync(id,user,c.attachmentIds()==null?List.of():c.attachmentIds());
         return get(id);
     }
@@ -93,7 +95,8 @@ public class Posts {
         validate(c);lockOwner(id,user,c.version());
         require(c.attachmentIds()!=null,400,"INVALID_ATTACHMENTS");
         attachments.sync(id,user,c.attachmentIds());
-        db.update("UPDATE posts SET title=?,content=?,updated_at=?,version=version+1 WHERE id=?",
+        db.update("UPDATE posts SET LST_DTM=CURRENT_TIMESTAMP(6),LST_USER_NO=author_id," +
+                "LST_MODULE_NM='board.edit',title=?,content=?,updated_at=?,version=version+1 WHERE id=?",
             c.title().strip(),c.content(),Timestamp.from(Instant.now()),id);
         return get(id);
     }
