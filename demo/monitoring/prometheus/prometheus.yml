@@ -9,9 +9,10 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ["api:8081"]
-  - job_name: nginx
+  - job_name: caddy
+    metrics_path: /metrics
     static_configs:
-      - targets: ["nginx-exporter:9113"]
+      - targets: ["web:9180"]
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]

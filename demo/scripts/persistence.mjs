@@ -2,7 +2,7 @@
 // Test-only state is saved locally. Never changes the original application.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-const base=process.env.BASE_URL??'http://localhost:8088';
+const base=process.env.BASE_URL??'http://localhost:8089';
 const stateFile=new URL('./.persistence-state.json',import.meta.url);
 if(process.argv[2]==='create'){
   let cookie='',token;

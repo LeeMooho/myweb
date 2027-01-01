@@ -1,6 +1,6 @@
 // Node 22+, or: docker compose --profile test run --rm smoke
 import assert from 'node:assert/strict';
-const base=process.env.BASE_URL??'http://localhost:8088';
+const base=process.env.BASE_URL??'http://localhost:8089';
 const mail=process.env.MAIL_URL??'http://localhost:8025';
 class Client {
   cookie='';token=null;

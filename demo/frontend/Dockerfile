@@ -5,7 +5,8 @@ RUN npm ci
 COPY . .
 RUN npm test && npm run build
 
-FROM nginx:1.30.4-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+FROM caddy:2.11.9-alpine
+COPY Caddyfile /etc/caddy/Caddyfile
+RUN caddy validate --config /etc/caddy/Caddyfile
+COPY --from=build /app/dist /srv
 EXPOSE 80

@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Only trust the socket address; never accept a caller-supplied X-Forwarded-For. */
+/** Use the container-resolved client address. Caddy replaces incoming X-Forwarded-For. */
 final class AuthRateLimit extends OncePerRequestFilter {
     private final Map<String, Window> windows = new HashMap<>();
     private record Window(long start, int count) {}
