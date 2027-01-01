@@ -8,13 +8,13 @@ groups:
           severity: critical
         annotations:
           summary: "API metrics target is unavailable"
-      - alert: NginxDown
-        expr: 'nginx_up == 0 or up{job="nginx"} == 0'
+      - alert: CaddyDown
+        expr: 'up{job="caddy"} == 0 or absent(up{job="caddy"})'
         for: 1m
         labels:
           severity: critical
         annotations:
-          summary: "Nginx or its exporter is unavailable"
+          summary: "Caddy metrics target is unavailable"
       - alert: DependencyDown
         expr: 'myweb_database_up == 0 or myweb_storage_up == 0'
         for: 1m

@@ -32,3 +32,33 @@ tests:
               severity: warning
             exp_annotations:
               summary: Jobs exhausted their retry budget
+  - interval: 15s
+    input_series:
+      - series: 'up{job="caddy",instance="web:9180"}'
+        values: '0+0x8 1+0x4'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: CaddyDown
+        exp_alerts: []
+      - eval_time: 90s
+        alertname: CaddyDown
+        exp_alerts:
+          - exp_labels:
+              job: caddy
+              instance: web:9180
+              severity: critical
+            exp_annotations:
+              summary: Caddy metrics target is unavailable
+      - eval_time: 3m
+        alertname: CaddyDown
+        exp_alerts: []
+  - interval: 15s
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: CaddyDown
+        exp_alerts:
+          - exp_labels:
+              job: caddy
+              severity: critical
+            exp_annotations:
+              summary: Caddy metrics target is unavailable

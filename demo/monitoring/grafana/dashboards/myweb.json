@@ -396,7 +396,7 @@
     },
     {
       "id": 11,
-      "title": "Nginx active connections",
+      "title": "Caddy in-flight requests",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -411,8 +411,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "nginx_connections_active",
-          "legendFormat": "{{__name__}} {{status}} {{pool}}"
+          "expr": "sum(caddy_http_requests_in_flight{job=\"caddy\",server=\"web\",handler=\"subroute\"})",
+          "legendFormat": "In flight"
         }
       ],
       "fieldConfig": {
@@ -434,7 +434,7 @@
     },
     {
       "id": 12,
-      "title": "Nginx requests per second",
+      "title": "Caddy requests per second",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -449,8 +449,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(nginx_http_requests_total[5m])",
-          "legendFormat": "{{__name__}} {{status}} {{pool}}"
+          "expr": "sum(rate(caddy_http_requests_total{job=\"caddy\",server=\"web\",handler=\"subroute\"}[5m]))",
+          "legendFormat": "Web requests/s"
         }
       ],
       "fieldConfig": {
