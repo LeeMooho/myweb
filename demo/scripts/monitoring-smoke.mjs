@@ -64,7 +64,12 @@ const dashboard = (await json(dashboardUrl, {headers: {Authorization: auth}})).d
 assert.equal(dashboard.panels.length, 12);
 for (const panel of dashboard.panels) {
   for (const target of panel.targets) {
-    const rows = await query(target.expr);
+    // Exercise Grafana's configured datasource, including its Docker network path.
+    const proxy = 'http://grafana:3000/api/datasources/proxy/uid/' + panel.datasource.uid;
+    const result = await json(proxy + '/api/v1/query?query=' + encodeURIComponent(target.expr),
+      {headers: {Authorization: auth}});
+    assert.equal(result.status, 'success', panel.title);
+    const rows = result.data.result;
     if ([11, 12].includes(panel.id)) {
       assert.equal(rows.length, 1, panel.title);
       assert.ok(Number.isFinite(Number(rows[0].value[1])), panel.title);
