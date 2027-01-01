@@ -1,0 +1,52 @@
+groups:
+  - name: myweb
+    rules:
+      - alert: ApiDown
+        expr: 'up{job="api"} == 0'
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API metrics target is unavailable"
+      - alert: NginxDown
+        expr: 'nginx_up == 0 or up{job="nginx"} == 0'
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Nginx or its exporter is unavailable"
+      - alert: DependencyDown
+        expr: 'myweb_database_up == 0 or myweb_storage_up == 0'
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database or object storage probe failed"
+      - alert: FailedJobs
+        expr: 'myweb_jobs_failed > 0'
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Jobs exhausted their retry budget"
+      - alert: MetricsStale
+        expr: 'time() - myweb_metrics_collected_seconds > 60'
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Operational metric collection is stale"
+      - alert: ApiHigh5xx
+        expr: '(sum(rate(http_server_requests_seconds_count{job="api",status=~"5.."}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{job="api"}[5m])), 0.001) > 0.05) and (sum(rate(http_server_requests_seconds_count{job="api"}[5m])) > 1)'
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API 5xx ratio exceeds five percent"
+      - alert: ApiSlow
+        expr: 'histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="api",uri!~"/actuator.*|/api/v1/health"}[5m]))) > 1'
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 latency exceeds one second"
