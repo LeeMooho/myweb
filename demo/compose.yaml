@@ -31,13 +31,18 @@ services:
       web:
         condition: service_healthy
   storage:
-    image: ${STORAGE_IMAGE:-quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z}
+    image: ${STORAGE_IMAGE:-pgsty/silo:RELEASE.2026-12-07T07-00-00Z}
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${STORAGE_USER:-myweb-local}
       MINIO_ROOT_PASSWORD: ${STORAGE_PASSWORD:-local-storage-password}
     volumes:
       - objects:/data
+    healthcheck:
+      test: ["CMD", "curl", "--noproxy", "*", "-fsS", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     restart: unless-stopped
   mail:
     image: axllent/mailpit:v1.31.1
@@ -64,7 +69,7 @@ services:
       db:
         condition: service_healthy
       storage:
-        condition: service_started
+        condition: service_healthy
       mail:
         condition: service_started
     healthcheck:
