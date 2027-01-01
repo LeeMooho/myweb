@@ -9,4 +9,4 @@
 
 라이선스 확인: https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coffee 및 https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.chelsea
 
-사진은 backend/demo-seed/src/main/resources/demo에 포함되며 최초 초기화 때 MinIO로 복사됩니다. 실행 중 외부 이미지 다운로드가 필요하지 않습니다.
+사진은 backend/demo-seed/src/main/resources/demo에 포함되며 최초 초기화 때 Silo로 복사됩니다. 실행 중 외부 이미지 다운로드가 필요하지 않습니다.

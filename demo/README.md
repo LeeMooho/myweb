@@ -18,7 +18,7 @@ flowchart LR
     Browser[브라우저] -->|127.0.0.1:8089| Web[Caddy / React]
     Web -->|/api/*| API[Spring Boot]
     API --> DB[(MySQL)]
-    API --> Store[(S3 호환 스토리지)]
+    API --> Store[(PGSTY Silo)]
     API --> Mail[Mailpit]
     Grafana -->|PromQL| Prometheus
     Prometheus -->|web:9180/metrics| Web
@@ -29,7 +29,15 @@ flowchart LR
 
 Docker Compose v2에서 실행한다. 로컬 포트를 바꾸려면 먼저 [환경변수 예시](.env.example)를 `demo/.env`로 복사해 수정한다. 기존 .env가 있으면 WEB_PORT와 GRAFANA_PORT가 아래 기본값보다 우선한다. 기존 서버의 8088과 개발 React의 3000을 피하려면 각각 8089와 3001을 사용한다.
 
-기본 MinIO 이미지 다운로드에 실패한 경우 **새로운 로컬 환경**에서만 `.env`의 `STORAGE_IMAGE=pgsty/silo:RELEASE.2026-12-07T07-00-00Z` 주석을 해제해 Silo를 선택할 수 있다. 기존 데이터 볼륨이 있는 환경에서는 호환성과 복구 절차를 검증하기 전에 저장소 구현을 바꾸지 않는다.
+### 첨부파일 저장소
+
+[PR #9](https://github.com/LeeMooho/myweb/pull/9)와 같은 `pgsty/silo:RELEASE.2026-12-07T07-00-00Z`를 기본 이미지로 사용한다. 새 설치에서는 STORAGE_IMAGE를 지정할 필요가 없다. 기존 .env나 셸에서 이 변수를 지정했다면 해당 값이 우선하므로 실행 전 `docker compose config --images`로 확인한다.
+
+- API는 Silo의 준비 상태 확인이 성공한 뒤 기동한다. 내부 주소 `http://storage:9000`, 버킷 `myweb`, 볼륨 `objects:/data`는 유지한다.
+- Silo가 지원하는 `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `/minio/health/ready`와 S3 호환 MinIO Java SDK를 계속 사용한다. MinIO 서버 이미지를 별도로 받지 않는다.
+- 이전 MinIO 볼륨을 사용하는 경우 전환 전에 쓰기를 중지하고 DB와 객체를 함께 백업한다. 복사본으로 기존 첨부파일 다운로드와 신규 업로드를 확인한 뒤 전환한다. 원본과 분리해 처음부터 실습하려면 아래 명령 전에 `export COMPOSE_PROJECT_NAME=myweb-silo-demo`로 새 프로젝트 이름을 지정한다. 기존 환경을 동시에 실행할 경우 호스트 포트도 변경한다.
+
+### 실행과 확인
 
 ```bash
 cd demo
@@ -72,7 +80,7 @@ Caddy는 기본 설정에서 클라이언트가 보낸 X-Forwarded-For를 신뢰
 | --- | --- | --- |
 | users | id, username, display_name, last_login_at | UUID 회원 번호, 로그인 ID, 표시명, 최근 로그인 |
 | posts | author_id, title, content, version, views | 회원 참조, 제목, 본문, 동시 수정 충돌 확인용 버전, 조회수 |
-| attachments | uploader_id, post_id, object_key, state | 업로더, 연결된 글, MinIO 키, 업로드 및 연결 상태 |
+| attachments | uploader_id, post_id, object_key, state | 업로더, 연결된 글, Silo 객체 키, 업로드 및 연결 상태 |
 | jobs | kind, payload, attempts, next_attempt_at | 메일 발송 및 객체 삭제 작업, 처리 대상, 시도 횟수, 다음 실행 시각 |
 | demo_seed_runs | seed_key, completed | 시드 버전별 중복 실행 방지 |
 
