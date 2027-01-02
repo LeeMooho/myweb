@@ -13,11 +13,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import shop.mooho.myweb.contracts.storage.ObjectStore;
+import shop.mooho.myweb.attachment.Attachments;
 import shop.mooho.myweb.notification.JobWorker;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -32,6 +34,7 @@ class FlowTests {
     @Autowired ObjectMapper json;
     @Autowired PasswordEncoder passwords;
     @Autowired JobWorker worker;
+    @Autowired Attachments attachments;
     @MockitoBean ObjectStore storage;
     @MockitoBean JavaMailSender mail;
     @BeforeEach void setup() {
@@ -67,6 +70,18 @@ class FlowTests {
         mvc.perform(post("/api/v1/auth/login").with(csrf()).contentType("application/json")
             .content("{\"username\":\"alice\",\"password\":\"Password1!\"}"))
             .andExpect(status().isUnauthorized());
+    }
+    @Test void rejectsDisguisedFilesAndCleansInterruptedUpload() throws Exception {
+        mvc.perform(multipart("/api/v1/uploads")
+            .file(new MockMultipartFile("file","fake.png","image/png","<script>x</script>".getBytes()))
+            .with(user("alice")).with(csrf())).andExpect(status().isUnsupportedMediaType());
+        db.update("INSERT INTO attachments(id,uploader_id,object_key,original_name,content_type,size_bytes,created_at," +
+                "FSR_USER_NO,LST_USER_NO,FSR_MODULE_NM,LST_MODULE_NM) " +
+                "VALUES(?,?,?,?,?,?,?,'SYSTEM','SYSTEM','test.fixture','test.fixture')",
+            "old","alice","uploads/old","old.png","image/png",10,Timestamp.from(Instant.now().minusSeconds(90000)));
+        attachments.cleanPending();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM attachments",Integer.class)).isZero();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM jobs",Integer.class)).isEqualTo(1);
     }
     @Test void mailFailureRetainsJobForRetry() {
         db.update("INSERT INTO jobs(id,kind,payload,next_attempt_at," +
