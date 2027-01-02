@@ -1,6 +1,6 @@
 plugins {
     id 'base'
-    id 'org.springframework.boot' version '4.1.1' apply false
+    id 'org.springframework.boot' version '4.2.1' apply false
 }
 subprojects {
     apply plugin: 'java-library'
@@ -10,8 +10,8 @@ subprojects {
     java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
     tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.compilerArgs += '-parameters' }
     dependencies {
-        implementation platform('org.springframework.boot:spring-boot-dependencies:4.1.1')
-        testImplementation platform('org.springframework.boot:spring-boot-dependencies:4.1.1')
+        implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+        testImplementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
     }
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
