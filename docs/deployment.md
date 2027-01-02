@@ -133,15 +133,9 @@ ssh -L 8088:127.0.0.1:8088 <SSH계정>@<서버주소>
 
 브라우저에서 `http://localhost:8088`을 엽니다. 게시판 조회와 새로고침, 첨부파일 접근도 확인합니다.
 
-운영 도메인을 사용하려면 [Caddy 공식 설치 문서](https://caddyserver.com/docs/install)에 따라 호스트에 Caddy를 설치하고 `/etc/caddy/Caddyfile`에 다음처럼 설정합니다.
+운영 도메인을 사용하려면 [Caddy 공식 설치 문서](https://caddyserver.com/docs/install)에 따라 호스트에 Caddy를 설치합니다. [운영 Caddyfile](../deploy/Caddyfile)의 두 블록을 기존 사이트 설정과 중복되지 않게 `/etc/caddy/Caddyfile`에 반영합니다. `www.rone.top` 요청은 경로와 쿼리 문자열을 유지한 채 `https://rone.top`으로 영구 이동합니다(301).
 
-```caddyfile
-example.com {
-    reverse_proxy 127.0.0.1:8088
-}
-```
-
-실제 도메인으로 바꾸고 DNS와 80/443 접근이 준비된 상태에서 적용합니다.
+두 도메인의 DNS가 서버를 가리키고 80/443 포트에 접근할 수 있는지 확인한 후 적용합니다.
 
 ```bash
 sudo caddy validate --config /etc/caddy/Caddyfile
