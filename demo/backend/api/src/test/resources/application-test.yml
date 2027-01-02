@@ -8,3 +8,7 @@ app:
   jobs-delay: 86400000
   cleanup-delay: 86400000
 # SMTP is mocked in this profile. Actual SMTP is exercised by Compose smoke tests.
+management:
+  health:
+    mail:
+      enabled: false

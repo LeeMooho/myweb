@@ -1,5 +1,6 @@
 {
 	admin off
+	metrics
 	servers :80 {
 		name web
 		timeouts {
@@ -7,6 +8,16 @@
 			read_body 15s
 			write 30s
 		}
+	}
+}
+
+# Internal scrape listener. Never expose the admin API or publish this port.
+:9180 {
+	handle /metrics {
+		metrics
+	}
+	handle {
+		respond 404
 	}
 }
 
