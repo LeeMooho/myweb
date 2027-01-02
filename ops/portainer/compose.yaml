@@ -1,0 +1,20 @@
+name: myweb-portainer
+
+services:
+  portainer:
+    image: portainer/portainer-ce:2.45.6
+    command: ["--http-disabled", "--host=unix:///var/run/docker.sock"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORTAINER_PORT:-9443}:9443"
+    volumes:
+      # Docker socket access grants host-level administration.
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
+      - data:/data
+
+volumes:
+  data:
