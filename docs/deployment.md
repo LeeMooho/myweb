@@ -86,7 +86,7 @@ cd ~/actions-runner
 
 등록 과정의 labels에 `myweb-production`을 추가합니다. 기본 `self-hosted`, `Linux`, `X64` 라벨도 유지합니다. 등록 토큰은 GitHub 화면에서 생성되는 단기 토큰을 사용하며 저장소나 문서에 복사하지 않습니다.
 
-설정 후 서버 **관리 계정**으로 돌아와 runner를 서비스로 설치합니다. 배포 계정에 sudo 권한을 줄 필요는 없습니다.
+설정 후 서버 **관리 계정**으로 돌아와 runner를 서비스로 설치합니다. Caddy 자동 반영을 사용할 때만 아래의 제한된 reload 권한을 추가합니다.
 
 ```bash
 sudo bash -c 'cd /home/deploy/actions-runner && ./svc.sh install deploy && ./svc.sh start && ./svc.sh status'
@@ -133,14 +133,41 @@ ssh -L 8088:127.0.0.1:8088 <SSH계정>@<서버주소>
 
 브라우저에서 `http://localhost:8088`을 엽니다. 게시판 조회와 새로고침, 첨부파일 접근도 확인합니다.
 
-운영 도메인을 사용하려면 [Caddy 공식 설치 문서](https://caddyserver.com/docs/install)에 따라 호스트에 Caddy를 설치합니다. [운영 Caddyfile](../deploy/Caddyfile)의 두 블록을 기존 사이트 설정과 중복되지 않게 `/etc/caddy/Caddyfile`에 반영합니다. `www.rone.top` 요청은 경로와 쿼리 문자열을 유지한 채 `https://rone.top`으로 영구 이동합니다(301).
+### 운영 Caddy 연결 (서버에서 최초 1회)
 
-두 도메인의 DNS가 서버를 가리키고 80/443 포트에 접근할 수 있는지 확인한 후 적용합니다.
+[deploy/Caddyfile](../deploy/Caddyfile)이 `rone.top`과 `www.rone.top`을 관리합니다. 두 도메인의 DNS와 80/443 포트를 확인합니다. www 요청은 경로와 쿼리 문자열을 유지하면서 기본 도메인으로 이동합니다(301). 기존 사이트에 별도 설정이 있다면 먼저 Git 파일에 병합합니다.
+
+표준 Caddy systemd 서비스 기준으로, 관리 계정에서 검토한 PR 또는 main 체크아웃의 저장소 루트에서 실행합니다. 기존 설정은 import 대상 밖에 백업합니다.
 
 ```bash
-sudo caddy validate --config /etc/caddy/Caddyfile
-sudo systemctl reload caddy
+sudo cp -a /etc/caddy/Caddyfile "/root/Caddyfile.$(date +%s)"
+sudo install -d -o deploy -m 0755 /etc/caddy/myweb
+sudo install -o deploy -m 0644 deploy/Caddyfile /etc/caddy/myweb/Caddyfile
+sudoedit /etc/caddy/Caddyfile
 ```
+
+기존 두 도메인 블록만 제거하고 다른 사이트와 전역 옵션을 유지합니다. 최상위에 아래 줄을 정확히 한 번 추가합니다.
+
+```caddyfile
+import myweb/Caddyfile
+```
+
+`sudo visudo -f /etc/sudoers.d/myweb-caddy`로 아래 한 줄을 등록합니다.
+
+```sudoers
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload caddy
+```
+
+```bash
+sudo -u deploy caddy validate --config /etc/caddy/Caddyfile
+# 검증 성공 후에만 실행
+sudo -u deploy sudo -n /usr/bin/systemctl reload caddy
+curl -I 'https://www.rone.top/foo?q=1'
+```
+
+301과 `Location: https://rone.top/foo?q=1`을 확인합니다. 최초 설정에 실패하면 백업한 호스트 파일을 복원하고 검증 후 다시 로드합니다. deploy 계정이 전체 설정을 검증할 수 있어야 합니다. 개인 키나 비밀값을 저장소에 넣지 마세요.
+
+이후 `DEPLOY_ENABLED=true`인 main 배포에서 앱 점검이 끝나면 [배포 스크립트](../scripts/deploy-caddy.sh)가 변경된 파일을 검증하고 교체한 뒤 전체 설정을 검증하고 reload합니다. 실패하면 이전 사이트 파일을 복원하고 배포를 실패 처리합니다. 이미 배포한 앱은 유지됩니다. 변경을 되돌리려면 Git에서 해당 변경을 revert해 배포합니다. `/etc/caddy/myweb` 디렉터리가 없는 서버는 Caddy 단계를 건너뜁니다.
 
 웹 API는 `/api`, 파일 URL은 `/storage/mywebbucket/`라는 상대 경로를 사용해 같은 HTTPS 도메인으로 접속합니다. `FRONTEND_PORT`를 바꾸면 Caddy의 대상 포트도 맞춥니다. 선택적인 `REACT_APP_FRONT_URL`·`REACT_APP_BACK_URL`과 소셜 로그인 제공자의 redirect URI는 현재 앱 구현에 맞춰 별도로 점검해야 합니다. React 설정은 빌드할 때 적용되므로 변경 후 다시 배포해야 합니다. 기존 소셜 로그인 코드에는 HTTP 주소와 client-secret 처리 제약이 있어, 이 배포 설정만으로 운영 OAuth 구성이 완료되지는 않습니다.
 
