@@ -3,6 +3,7 @@ dependencies {
     implementation project(':common')
     implementation project(':contracts')
     implementation project(':identity')
+    implementation project(':board')
     implementation project(':attachments')
     runtimeOnly project(':notifications')
     runtimeOnly project(':storage-s3')

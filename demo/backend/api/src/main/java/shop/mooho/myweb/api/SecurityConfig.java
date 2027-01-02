@@ -22,7 +22,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(c -> c
                 .requestMatchers("/api/v1/health", "/api/v1/auth/csrf", "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/availability").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/attachments/*/download", "/api/v1/attachments/*/preview").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/*", "/api/v1/attachments/*/download", "/api/v1/attachments/*/preview").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(c -> c
                 .authenticationEntryPoint((req, res, ex) -> {

@@ -1,2 +1,2 @@
 rootProject.name = 'myweb'
-include 'common', 'contracts', 'identity', 'attachments', 'notifications', 'storage-s3', 'api'
+include 'common', 'contracts', 'identity', 'board', 'attachments', 'notifications', 'storage-s3', 'api'
