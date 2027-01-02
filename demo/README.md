@@ -1,5 +1,7 @@
 # Myweb Demo
 
+호스트의 컨테이너 상태와 로그는 [Portainer CE](../docs/portainer.md)에서 확인할 수 있다. 기존 앱과 같은 Docker 엔진을 사용하면 한 번만 설치한다.
+
 저장소 루트의 기존 앱과 별도로 실행한다. Compose 프로젝트 이름은 `myweb-demo`이며 DB와 오브젝트 스토리지 볼륨을 새로 만든다. 기존 운영 DB나 이전 ZIP의 볼륨을 연결하지 않는다. 새 스키마를 기준으로 Flyway V1과 V2를 정의했다.
 
 ## 기존 배포와 Demo의 차이

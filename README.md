@@ -9,6 +9,7 @@ React 프런트엔드와 Spring Boot 백엔드로 구성한 게시판·회원 �
 - [운영 환경 변수 예시](deploy/.env.example)
 - [Silo 파일 저장소와 기존 MinIO 전환](docs/storage.md)
 - [CloudBeaver 웹 DB 관리](docs/cloudbeaver.md)
+- [Portainer CE로 Docker 관리](docs/portainer.md) · 호스트별 선택 설치
 
 프런트엔드는 `frontend/src/features`, 백엔드는 `backend/src/main/java/com/bit/boardapp`의 기능별 패키지에 코드와 테스트를 추가합니다. 세부 절차와 댓글 기능을 추가하는 예시는 모듈 구조 문서를 참고하세요.
 
@@ -24,6 +25,7 @@ Compose와 Dockerfile의 외부 이미지는 다음처럼 구체적인 버전 �
 | Zabbix·DB Dockerfile의 MySQL | `8.0.46` |
 | Zabbix 서버·웹 | `alpine-6.0.49` |
 | CloudBeaver | `26.3.0` |
+| Portainer CE (LTS) | `2.45.6` |
 | Node.js | `22.24.0` |
 | Nginx | `1.30.9-alpine` |
 | Java JDK·JRE | `17.0.21.1_2-jdk` / `17.0.21.1_2-jre` |
