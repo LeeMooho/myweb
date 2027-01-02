@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "T_BOARD")
+@Table(name = "T_BOARD", indexes = @Index(name = "idx_board_regdate", columnList = "board_regdate DESC"))
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor

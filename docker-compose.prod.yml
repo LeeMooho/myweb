@@ -44,6 +44,7 @@ services:
       - DB_NAME=${DB_NAME}
       - DB_USER=${DB_USER}
       - DB_PASS=${DB_PASS}
+      - SEED_USER_PASSWORD=${SEED_USER_PASSWORD:-}
       - BASE_API_URL=${BASE_API_URL}
       - MAIL_USER=${MAIL_USER}
       - MAIL_PASS=${MAIL_PASS}
