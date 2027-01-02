@@ -25,4 +25,10 @@ result = json.load(sys.stdin)
 assert result["statusCode"] == 200, "API did not return success"
 assert isinstance(result["pageItems"]["content"], list), "Missing paginated board content"
 '
-echo "Deployment checks passed for $(git -C "$repo_root" rev-parse HEAD)."
+if release=$(git -C "$repo_root" describe --tags --exact-match HEAD 2>/dev/null); then
+  echo "Deployment checks passed for $release."
+elif [[ -n "${GITHUB_RUN_NUMBER:-}" ]]; then
+  echo "Deployment checks passed for workflow run #$GITHUB_RUN_NUMBER."
+else
+  echo "Deployment checks passed (untagged local build)."
+fi

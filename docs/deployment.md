@@ -162,12 +162,23 @@ docker compose --env-file /etc/myweb/.env.prod \
 
 기본 점검 항목은 runner 서비스 상태, Docker 권한, 환경 파일 경로·읽기 권한, DB·Silo의 실행 상태, 이미지 다운로드 가능 여부, 포트 사용 여부입니다. 비밀값이 포함된 환경 파일이나 전체 컨테이너 설정을 로그에 붙이지 않습니다.
 
-이전 버전으로 되돌릴 때는 서버의 수동 checkout에서 **마지막으로 배포에 성공한 main 커밋의 전체 SHA**를 선택합니다. 진행 중인 자동 배포가 없는 때에 실행합니다.
+배포에 성공한 main 버전에 `v1.2.3` 형식의 릴리스 태그를 붙이고 배포 기록에 남깁니다. 기존 날짜 태그도 사용할 수 있습니다. 태그를 자동으로 생성하지 않으므로 성공 이력과 연결한 태그가 있을 때만 아래 절차를 사용합니다. 이미 배포한 태그는 다른 버전에 재사용하지 않습니다.
+
+진행 중인 자동 배포가 없는 때에 서버의 수동 체크아웃에서 다음 명령으로 태그를 확인합니다.
 
 ```bash
 cd ~/myweb
-git fetch origin main
-git checkout --detach <이전에-성공한-main-커밋-SHA>
+git fetch origin main --tags
+git tag --merged origin/main --sort=-creatordate
+```
+
+성공 이력과 호환성을 확인한 태그를 선택합니다. 아래 `v1.2.3`은 예시입니다. 해당 버전에 현재 배포 스크립트가 있는지 확인하고 체크아웃에 성공한 경우에만 배포합니다.
+
+```bash
+release=v1.2.3
+git merge-base --is-ancestor "refs/tags/$release" origin/main &&
+git cat-file -e "refs/tags/$release:scripts/deploy.sh" &&
+git switch --detach "refs/tags/$release" &&
 DEPLOY_ENV_FILE=/etc/myweb/.env.prod \
 COMPOSE_PROJECT_NAME=myweb \
 bash scripts/deploy.sh
