@@ -1,0 +1,54 @@
+{
+	admin off
+	servers :80 {
+		name web
+		timeouts {
+			read_header 15s
+			read_body 15s
+			write 30s
+		}
+	}
+}
+
+:80 {
+	root * /srv
+	log {
+		output stdout
+		format json
+	}
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+	}
+	request_body {
+		max_size 11MiB
+	}
+
+	@private path /metrics /metrics/* /actuator /actuator/* /stub_status
+	handle @private {
+		respond 404
+	}
+	handle /healthz {
+		respond "ok" 200
+	}
+	handle /api/* {
+		reverse_proxy api:8080 {
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 30s
+			}
+		}
+	}
+	@static path /assets/* /images/* /download/* /downloads.json
+	handle @static {
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

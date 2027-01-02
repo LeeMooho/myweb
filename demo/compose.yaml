@@ -1,0 +1,114 @@
+name: myweb-demo
+services:
+  db:
+    image: mysql:9.7.2
+    environment:
+      MYSQL_DATABASE: myweb
+      MYSQL_USER: myweb
+      MYSQL_PASSWORD: ${DB_PASSWORD:-local-myweb-password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-local-root-password}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=TCP -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD -D $$MYSQL_DATABASE -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+    restart: unless-stopped
+  smoke:
+    image: node:24.21.0-alpine
+    profiles: ["test"]
+    working_dir: /tests
+    volumes:
+      - ./scripts:/tests:ro
+    environment:
+      BASE_URL: http://web
+      MAIL_URL: http://mail:8025
+    command: ["node", "smoke.mjs"]
+    depends_on:
+      web:
+        condition: service_healthy
+  storage:
+    image: ${STORAGE_IMAGE:-pgsty/silo:RELEASE.2026-12-07T07-00-00Z}
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_USER:-myweb-local}
+      MINIO_ROOT_PASSWORD: ${STORAGE_PASSWORD:-local-storage-password}
+    volumes:
+      - objects:/data
+    healthcheck:
+      test: ["CMD", "curl", "--noproxy", "*", "-fsS", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  mail:
+    image: axllent/mailpit:v1.31.1
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-8025}:8025"
+    restart: unless-stopped
+  api:
+    build: ./backend
+    environment:
+      # Only web publishes application traffic. Caddy replaces untrusted forwarded headers.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      DB_URL: jdbc:mysql://db:3306/myweb?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=UTC
+      DB_USER: myweb
+      DB_PASSWORD: ${DB_PASSWORD:-local-myweb-password}
+      STORAGE_ENDPOINT: http://storage:9000
+      STORAGE_USER: ${STORAGE_USER:-myweb-local}
+      STORAGE_PASSWORD: ${STORAGE_PASSWORD:-local-storage-password}
+      MAIL_HOST: mail
+      MAIL_PORT: 1025
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DEMO_ENABLED: ${DEMO_ENABLED:-true}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-DemoPass123!}
+    depends_on:
+      db:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-q", "--spider", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+  web:
+    build: ./frontend
+    environment:
+      NO_PROXY: api,localhost,127.0.0.1
+      no_proxy: api,localhost,127.0.0.1
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8089}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-q", "--spider", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+  demo-test:
+    image: node:24.21.0-alpine
+    profiles: ["test"]
+    working_dir: /tests
+    volumes:
+      - ./scripts:/tests:ro
+      - ./backend/demo-seed/src/main/resources/demo:/demo-images:ro
+    environment:
+      BASE_URL: http://web
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-DemoPass123!}
+    command: ["node", "demo-smoke.mjs"]
+    depends_on:
+      web:
+        condition: service_healthy
+volumes:
+  database:
+  objects:
