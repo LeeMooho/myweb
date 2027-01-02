@@ -25,4 +25,5 @@ result = json.load(sys.stdin)
 assert result["statusCode"] == 200, "API did not return success"
 assert isinstance(result["pageItems"]["content"], list), "Missing paginated board content"
 '
+bash "$repo_root/scripts/deploy-caddy.sh"
 echo "Deployment checks passed for $(git -C "$repo_root" rev-parse HEAD)."

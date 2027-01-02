@@ -1,0 +1,7 @@
+rone.top {
+	reverse_proxy 127.0.0.1:8088
+}
+
+www.rone.top {
+	redir https://rone.top{uri} permanent
+}
