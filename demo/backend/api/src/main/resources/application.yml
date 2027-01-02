@@ -37,6 +37,9 @@ spring:
       mail.smtp.auth: ${MAIL_AUTH:false}
       mail.smtp.starttls.enable: ${MAIL_TLS:false}
 app:
+  demo:
+    enabled: ${DEMO_ENABLED:false}
+    password: ${DEMO_PASSWORD:DemoPass123!}
   storage:
     endpoint: ${STORAGE_ENDPOINT:http://localhost:9000}
     username: ${STORAGE_USER:myweb-local}
