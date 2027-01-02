@@ -1,4 +1,4 @@
-FROM node:22 AS development
+FROM node:22.24.0 AS development
 WORKDIR /app
 ARG REACT_APP_API_URL
 ENV REACT_APP_API_URL=${REACT_APP_API_URL}
@@ -8,7 +8,7 @@ COPY . .
 EXPOSE 3000
 CMD ["npm", "start"]
 
-FROM node:22 AS builder
+FROM node:22.24.0 AS builder
 WORKDIR /app
 ARG REACT_APP_API_URL=/api
 ARG REACT_APP_MINIO_API_URL=/storage/mywebbucket/
@@ -29,7 +29,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM nginx:stable-alpine AS production
+FROM nginx:1.30.9-alpine AS production
 COPY --from=builder /app/build /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

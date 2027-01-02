@@ -118,9 +118,9 @@ backend/src/main/java/com/bit/boardapp/
 
 JWT 생성은 회원 엔티티 전체가 아니라 사용자 ID를 받습니다. 이 때문에 공통 보안 코드가 회원 도메인에 의존하지 않습니다. 회원 조회와 Spring Security의 사용자 정보 변환은 `user/security`가 담당합니다.
 
-파일 저장에는 `shared/storage`의 `FileStorage`와 `StoredFile` 계약을 사용합니다. 게시판의 `BoardAttachmentService`가 업로드 결과를 게시판 첨부파일로 변환하므로, 게시판 컨트롤러는 MinIO SDK의 설정이나 객체를 다루지 않습니다. `FileStorage.store(file, directory)`는 저장 성공 후 파일 이름·경로·원래 이름·콘텐츠 형식을 담은 `StoredFile`을 반환합니다. MinIO 구현은 `MinioFileStorage`가 맡고 저장 실패는 `FileStorageException`으로 전달합니다. 저장소 제공자를 바꿀 때는 이 계약의 구현과 설정을 교체하고, 게시판 API와 파일 변환 규칙은 유지합니다. 공개 파일 URL의 기준 경로는 프런트엔드의 `FILE_BASE_URL`로 분리했습니다. 배포 환경 파일의 `PUBLIC_FILE_BASE_URL`을 바꾸면 다음 이미지 빌드에 반영됩니다. 기존 `REACT_APP_MINIO_API_URL`도 이전 설정을 위한 대체값으로 읽습니다. `storage.provider`가 없거나 `minio`일 때만 MinIO 설정과 구현이 활성화됩니다. 새 제공자를 추가할 때는 `FileStorage` 구현과 해당 Spring bean을 만들고 이 설정값을 변경합니다. 다른 제공자를 선택하면 MinIO bean과 자격증명 요구도 함께 제외되지만, 로컬·S3 구현이 이미 제공된다는 뜻은 아닙니다.
+파일 저장에는 `shared/storage`의 `FileStorage`와 `StoredFile` 계약을 사용합니다. 게시판의 `BoardAttachmentService`가 업로드 결과를 게시판 첨부파일로 변환하므로, 게시판 컨트롤러는 MinIO SDK의 설정이나 객체를 다루지 않습니다. `FileStorage.store(file, directory)`는 저장 성공 후 파일 이름·경로·원래 이름·콘텐츠 형식을 담은 `StoredFile`을 반환합니다. Silo 서버에는 기존 MinIO Java SDK를 사용하는 S3 어댑터 `MinioFileStorage`로 연결하고 저장 실패는 `FileStorageException`으로 전달합니다. 저장소 제공자를 바꿀 때는 이 계약의 구현과 설정을 교체하고, 게시판 API와 파일 변환 규칙은 유지합니다. 공개 파일 URL의 기준 경로는 프런트엔드의 `FILE_BASE_URL`로 분리했습니다. 배포 환경 파일의 `PUBLIC_FILE_BASE_URL`을 바꾸면 다음 이미지 빌드에 반영됩니다. 기존 `REACT_APP_MINIO_API_URL`도 이전 설정을 위한 대체값으로 읽습니다. `storage.provider`가 없거나 `minio`일 때만 MinIO 설정과 구현이 활성화됩니다. 새 제공자를 추가할 때는 `FileStorage` 구현과 해당 Spring bean을 만들고 이 설정값을 변경합니다. 다른 제공자를 선택하면 MinIO bean과 자격증명 요구도 함께 제외되지만, 로컬·S3 구현이 이미 제공된다는 뜻은 아닙니다.
 
-현재 배포 템플릿은 MinIO 컨테이너·상태 점검·프록시를 포함합니다. 다른 저장소를 도입할 때는 구현과 공개 URL뿐 아니라 배포 템플릿의 인프라 의존성·필요 환경 변수도 함께 조정합니다. 제공자 값만 바꾼다고 S3·로컬 저장소가 새로 구현되지는 않습니다.
+현재 배포 템플릿은 Silo 컨테이너·상태 점검·프록시를 포함합니다. Silo는 S3 API와 기존 `MINIO_*` 설정을 유지하므로 Java 어댑터 이름과 `storage.provider=minio`를 그대로 사용합니다. 이 값은 Java 어댑터를 선택하며, 실행하는 서버 이미지의 제품명을 뜻하지 않습니다. 다른 저장소를 도입할 때는 구현과 공개 URL뿐 아니라 배포 템플릿의 인프라 의존성·필요 환경 변수도 함께 조정합니다. 제공자 값만 바꾼다고 S3·로컬 저장소가 새로 구현되지는 않습니다.
 
 `PUBLIC_FILE_BASE_URL`에는 마지막 `/`를 포함합니다. 예를 들어 `/storage/mywebbucket/` 또는 `https://files.example.com/bucket/`처럼 지정하면 저장 결과의 디렉터리·파일 이름을 뒤에 붙여 사용합니다.
 
